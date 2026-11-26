@@ -89,7 +89,14 @@ async def review(answer: str, sources: list[CitedSource]) -> list[ClaimReview]:
     )
     try:
         parsed = _parse(text, len(claims))
-    except (json.JSONDecodeError, ValueError):
+    except Exception:
+        # Any shape the judge can emit that isn't a clean per-claim list
+        # (missing/null "i", "i" as a string or list, no JSON array at all)
+        # must degrade to "uncertain", not crash the review -- this used to
+        # only catch JSONDecodeError/ValueError, so e.g. {"i": null, ...}
+        # raised an uncaught TypeError out of review() and crashed the
+        # whole eval/compare run for one bad judge response (same failure
+        # class as iteration 1's eval-runner fix, different call site).
         parsed = [{"label": "uncertain", "reason": "unparseable judge output"}] * len(
             claims
         )
