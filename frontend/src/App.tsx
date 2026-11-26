@@ -4,7 +4,8 @@ import CitationPanel from "./components/CitationPanel";
 import { useResearch } from "./useResearch";
 
 export default function App() {
-  const { phase, answer, sources, meta, error, query, run } = useResearch();
+  const { phase, answer, sources, meta, error, query, run, feedbackSent, sendFeedback } =
+    useResearch();
   const busy = phase === "streaming";
   const showResults = phase !== "idle";
 
@@ -103,6 +104,8 @@ export default function App() {
                   meta={meta}
                   phase={phase}
                   onCitationClick={scrollToSource}
+                  feedbackSent={feedbackSent}
+                  onFeedback={sendFeedback}
                 />
                 {sources.length > 0 && <CitationPanel sources={sources} />}
               </div>

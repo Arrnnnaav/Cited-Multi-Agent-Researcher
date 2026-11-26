@@ -10,6 +10,7 @@ interface ResearchState {
   meta: ResearchMeta | null;
   error: string | null;
   query: string;
+  feedbackSent: 1 | -1 | null;
 }
 
 const initial: ResearchState = {
@@ -19,6 +20,7 @@ const initial: ResearchState = {
   meta: null,
   error: null,
   query: "",
+  feedbackSent: null,
 };
 
 export function useResearch() {
@@ -69,6 +71,7 @@ export function useResearch() {
                 query_type: event.query_type as "fact" | "comparison",
                 subagents_used: event.subagents_used,
                 latency_ms: event.latency_ms,
+                run_id: event.run_id,
               },
             }));
           } else if (event.type === "done") {
@@ -93,5 +96,19 @@ export function useResearch() {
     setState(initial);
   }, []);
 
-  return { ...state, run, reset };
+  const sendFeedback = useCallback(async (runId: string, rating: 1 | -1) => {
+    try {
+      await fetch(`${API}/feedback`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ run_id: runId, rating }),
+      });
+      setState((s) => ({ ...s, feedbackSent: rating }));
+    } catch {
+      // Best-effort: a failed feedback POST must not disrupt the answer
+      // already shown. Button stays enabled so the user can retry.
+    }
+  }, []);
+
+  return { ...state, run, reset, sendFeedback };
 }

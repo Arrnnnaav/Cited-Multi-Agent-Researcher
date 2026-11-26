@@ -73,3 +73,35 @@ def test_research_streams_sources_event():
             content = b"".join(resp.iter_bytes()).decode()
     assert '"type": "sources"' in content
     assert "wiki.org" in content
+
+
+def test_feedback_for_unknown_run_id_is_404():
+    from backend.main import app
+
+    client = TestClient(app)
+    with patch(
+        "backend.api.routes.records.add_feedback",
+        new_callable=AsyncMock,
+        return_value=False,
+    ):
+        resp = client.post("/feedback", json={"run_id": "nope", "rating": 1})
+    assert resp.status_code == 404
+
+
+def test_feedback_for_known_run_id_is_recorded():
+    from backend.main import app
+
+    client = TestClient(app)
+    with patch(
+        "backend.api.routes.records.add_feedback",
+        new_callable=AsyncMock,
+        return_value=True,
+    ) as mock_add:
+        resp = client.post(
+            "/feedback", json={"run_id": "abc123", "rating": 1, "citation_id": 2}
+        )
+    assert resp.status_code == 200
+    assert resp.json() == {"status": "recorded"}
+    mock_add.assert_awaited_once()
+    assert mock_add.call_args[0][0]["run_id"] == "abc123"
+    assert mock_add.call_args[0][0]["rating"] == 1

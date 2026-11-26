@@ -5,6 +5,8 @@ interface Props {
   meta: ResearchMeta | null;
   phase: Phase;
   onCitationClick: (id: number) => void;
+  feedbackSent: 1 | -1 | null;
+  onFeedback: (runId: string, rating: 1 | -1) => void;
 }
 
 // Split answer on [N] markers and render each marker as a clickable chip.
@@ -42,7 +44,14 @@ const TYPE_LABEL: Record<string, string> = {
   comparison: "◆◆ Comparison · multi-agent",
 };
 
-export default function AnswerView({ answer, meta, phase, onCitationClick }: Props) {
+export default function AnswerView({
+  answer,
+  meta,
+  phase,
+  onCitationClick,
+  feedbackSent,
+  onFeedback,
+}: Props) {
   const streaming = phase === "streaming";
 
   return (
@@ -89,7 +98,54 @@ export default function AnswerView({ answer, meta, phase, onCitationClick }: Pro
           />
         )}
       </div>
+
+      {phase === "done" && meta?.run_id && (
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+            marginTop: 18,
+            paddingTop: 14,
+            borderTop: "1px solid var(--border)",
+          }}
+        >
+          <span style={{ fontSize: 12.5, color: "var(--text-faint)" }}>
+            {feedbackSent ? "Thanks for the feedback." : "Was this answer helpful?"}
+          </span>
+          {!feedbackSent && (
+            <>
+              <FeedbackButton
+                label="👍"
+                onClick={() => onFeedback(meta.run_id!, 1)}
+              />
+              <FeedbackButton
+                label="👎"
+                onClick={() => onFeedback(meta.run_id!, -1)}
+              />
+            </>
+          )}
+        </div>
+      )}
     </div>
+  );
+}
+
+function FeedbackButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      style={{
+        fontSize: 14,
+        padding: "3px 9px",
+        borderRadius: 7,
+        border: "1px solid var(--border-bright)",
+        background: "var(--bg-elev)",
+        cursor: "pointer",
+      }}
+    >
+      {label}
+    </button>
   );
 }
 

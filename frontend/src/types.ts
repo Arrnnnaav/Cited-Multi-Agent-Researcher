@@ -17,6 +17,7 @@ export interface ResearchMeta {
   query_type: "fact" | "comparison";
   subagents_used: number;
   latency_ms: number;
+  run_id?: string;
 }
 
 export type SSEEvent =
