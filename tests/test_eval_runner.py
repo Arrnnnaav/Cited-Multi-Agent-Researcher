@@ -58,6 +58,40 @@ async def test_run_all_results_are_eval_result():
     assert all(isinstance(r, EvalResult) for r in results)
 
 
+async def test_run_skips_a_failing_query_and_keeps_the_rest():
+    """One bad query (e.g. the judge returning malformed JSON) must not
+    discard every other query's results."""
+    with patch(
+        "backend.eval.runner.orchestrator.run",
+        new_callable=AsyncMock,
+        return_value=_make_research_response(),
+    ):
+        with patch(
+            "backend.eval.runner.judge_run",
+            new_callable=AsyncMock,
+            side_effect=[ValueError("bad json")] + [_make_judge_score()] * 9,
+        ):
+            from backend.eval.runner import run
+
+            results = await run()
+    assert len(results) == 9
+
+
+async def test_run_raises_when_every_query_fails():
+    with patch(
+        "backend.eval.runner.orchestrator.run",
+        new_callable=AsyncMock,
+        side_effect=RuntimeError("search backend down"),
+    ):
+        from backend.eval.runner import run
+
+        try:
+            await run()
+            assert False, "expected RuntimeError"
+        except RuntimeError:
+            pass
+
+
 async def test_run_scores_match_judge_output():
     with patch(
         "backend.eval.runner.orchestrator.run",

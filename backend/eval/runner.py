@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime
 from pathlib import Path
 
@@ -9,15 +10,27 @@ from backend.eval.test_queries import TEST_QUERIES
 from backend.eval.citation_checks import check_citations
 from backend.schemas import EvalResult
 
+log = logging.getLogger(__name__)
+
 REPORTS_DIR = Path("eval/reports")
 
 
 async def run() -> list[EvalResult]:
+    """One query's failure (a flaky search/synthesis call, or a judge
+    response that doesn't parse as the expected JSON) must not discard
+    every other query's results — each `research/jobs.py` retry re-runs
+    every query from scratch, so one consistently-flaky query could
+    otherwise lose the whole eval after MAX_ATTEMPTS and burn quota doing
+    it 3x over."""
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     results: list[EvalResult] = []
     for query in TEST_QUERIES:
-        response = await orchestrator.run(query)
-        scores = await judge_run(query, response.answer, response.sources)
+        try:
+            response = await orchestrator.run(query)
+            scores = await judge_run(query, response.answer, response.sources)
+        except Exception as e:
+            log.warning("eval query failed, skipping %r: %s", query[:60], e)
+            continue
         results.append(
             EvalResult(
                 query=query,
@@ -27,6 +40,8 @@ async def run() -> list[EvalResult]:
                 findings=check_citations(response.answer, response.sources),
             )
         )
+    if not results:
+        raise RuntimeError("eval run produced zero results: every query failed")
     _write_report(results)
     return results
 
