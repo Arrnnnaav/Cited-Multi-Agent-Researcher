@@ -24,14 +24,32 @@ LABELS = Path(__file__).resolve().parents[2] / "eval" / "cases" / "claim_labels.
 VALID = {"supported", "contradicted", "insufficient", "uncertain"}
 
 
+def _existing_human_labels() -> dict[tuple[str, str], str]:
+    """(case_id, claim) -> human_label for every already-labelled row, so a
+    re-export (e.g. after adding more dev/regression cases) doesn't discard
+    labelling work already done."""
+    if not LABELS.exists():
+        return {}
+    out: dict[tuple[str, str], str] = {}
+    for line in LABELS.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        row = json.loads(line)
+        if row.get("human_label") in VALID:
+            out[(row["case_id"], row["claim"])] = row["human_label"]
+    return out
+
+
 async def export(limit: int = 25) -> int:
+    existing = _existing_human_labels()
     rows = []
     for case in C.load(split="dev") + C.load(split="regression"):
         r = await run_case(case, versioning.active())
         for rev in r["reviews"]:
             rows.append({"case_id": case.case_id, "claim": rev["claim"], "cited": rev["cited"],
                          "passages": {str(n): r["passages"].get(n, "") for n in rev["cited"]},
-                         "model_label": rev["label"], "human_label": ""})  # fmt: skip
+                         "model_label": rev["label"],
+                         "human_label": existing.get((case.case_id, rev["claim"]), "")})  # fmt: skip
     rows = rows[:limit]
     LABELS.parent.mkdir(parents=True, exist_ok=True)
     LABELS.write_text("\n".join(json.dumps(x) for x in rows) + "\n", encoding="utf-8")
