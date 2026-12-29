@@ -139,7 +139,7 @@ Report scores each answer on:
 ## Tests
 
 ```bash
-pytest -v                              # all 33 unit tests
+pytest -v                              # all 82 unit tests
 pytest tests/test_orchestrator.py      # orchestrator logic + cap
 pytest tests/test_citation_agent.py    # dedup + credibility scoring
 pytest tests/test_eval_runner.py       # eval pipeline
