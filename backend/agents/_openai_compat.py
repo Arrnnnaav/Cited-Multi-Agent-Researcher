@@ -100,7 +100,7 @@ async def generate_text(
                     _record(model, stage, started, "rate_limited")
                     await redis_layer.mark_exhausted(model, ttl_s=60)
                     break
-                if status in (400, 404):
+                if status in (400, 404, 410):  # 410: NIM retires models with "Gone"
                     _record(model, stage, started, "model_not_found")
                     await redis_layer.mark_exhausted(model, ttl_s=24 * 3600)
                     break

@@ -111,7 +111,7 @@ def _compat_transport(behaviour: dict):
 async def test_openai_compat_falls_through_rate_limited_and_missing_models(
     fake_redis, monkeypatch
 ):
-    client, seen = _compat_transport({"a": 429, "b": 404, "c": 200})
+    client, seen = _compat_transport({"a": 429, "b": 410, "c": 200})
     monkeypatch.setattr(_openai_compat, "_client", client)
     assert (
         await _openai_compat.generate_text("p", models=["a", "b", "c"]) == "hi from c"

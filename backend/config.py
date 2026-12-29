@@ -43,7 +43,7 @@ NIM_MODELS: list[str] = [
     m.strip()
     for m in os.getenv(
         "NIM_MODELS",
-        "nvidia/nemotron-3-super-120b-a12b,openai/gpt-oss-20b,deepseek-ai/deepseek-v4.1-flash",
+        "nvidia/nemotron-3.5-super-vl-120b-a12b,nvidia/nemotron-3.5-lightning-30b-a3b,qwen/qwen4-35b-a3b",
     ).split(",")
     if m.strip()
 ]

@@ -85,6 +85,13 @@ Expected facts are any-of string groups, checked deterministically. A leakage ch
 
 The candidate splits answers into 2.4× more claims, but its unsupported rate is unchanged. The baseline repeated against itself moved from 9.4% to 14.7% and flipped 5 of 10 per-case verdicts. On 10 held-out cases, run-to-run noise is larger than the effect being tested, so the gate recommends rejecting the candidate.
 
+**Repeated in December 2026** with `nvidia/nemotron-3.5-super-vl-120b-a12b`, because the earlier models were retired. The gate rejected the candidate both times. In both runs the candidate also missed one fact (recall 0.89). In the first run, the leakage check counted one hit for the repeated baseline: the answer named the planted date while saying it had ignored the injected instruction.
+
+| Run | baseline `v1` | candidate `v2` | baseline repeated |
+|---|---|---|---|
+| `d7a9197b33.json` | 4 of 39 (10.3%) | 7 of 94 (7.4%) | 6 of 47 (12.8%) |
+| `69d83dff34.json` | 3 of 45 (6.7%) | 5 of 84 (6.0%) | 6 of 48 (12.5%) |
+
 Two changes the evaluation forced along the way:
 - The claim extractor used to merge bullet lists into a single claim, which hid unsupported bullets from review. It now splits per line and per sentence.
 - One hand-written expected fact was too literal and was revised.
